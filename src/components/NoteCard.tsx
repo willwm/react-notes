@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Trash2, Check, X } from 'lucide-react';
-import { Note } from '../lib/supabase';
+import { Note } from '../lib/storage';
 
 interface NoteCardProps {
   note: Note;

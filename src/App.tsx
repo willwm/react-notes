@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, StickyNote } from 'lucide-react';
-import { supabase, Note } from './lib/supabase';
+import { storage, Note } from './lib/storage';
 import { NoteCard } from './components/NoteCard';
 
 function App() {
@@ -13,13 +13,8 @@ function App() {
 
   async function loadNotes() {
     try {
-      const { data, error } = await supabase
-        .from('notes')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setNotes(data || []);
+      const data = await storage.getAllNotes();
+      setNotes(data);
     } catch (error) {
       console.error('Error loading notes:', error);
     } finally {
@@ -29,16 +24,8 @@ function App() {
 
   async function createNote() {
     try {
-      const { data, error } = await supabase
-        .from('notes')
-        .insert([{ content: '' }])
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (data) {
-        setNotes([data, ...notes]);
-      }
+      const newNote = await storage.createNote();
+      setNotes([newNote, ...notes]);
     } catch (error) {
       console.error('Error creating note:', error);
     }
@@ -46,12 +33,7 @@ function App() {
 
   async function updateNote(id: string, content: string) {
     try {
-      const { error } = await supabase
-        .from('notes')
-        .update({ content, updated_at: new Date().toISOString() })
-        .eq('id', id);
-
-      if (error) throw error;
+      await storage.updateNote(id, content);
       setNotes(notes.map(note =>
         note.id === id ? { ...note, content, updated_at: new Date().toISOString() } : note
       ));
@@ -62,12 +44,7 @@ function App() {
 
   async function deleteNote(id: string) {
     try {
-      const { error } = await supabase
-        .from('notes')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
+      await storage.deleteNote(id);
       setNotes(notes.filter(note => note.id !== id));
     } catch (error) {
       console.error('Error deleting note:', error);
